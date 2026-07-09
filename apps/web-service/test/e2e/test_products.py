@@ -1,7 +1,6 @@
 import pytest
 from httpx import AsyncClient
 
-
 PRODUCTS_URL = "/api/products"
 
 
@@ -11,7 +10,7 @@ class TestCreateProduct:
         response = await async_client.post(PRODUCTS_URL, json={"name": "商品A"})
         assert response.status_code == 201
         body = response.json()
-        assert body["code"] == "0"
+        assert body["code"] == "200"
         data = body["data"]
         assert data["name"] == "商品A"
         assert data["description"] == ""

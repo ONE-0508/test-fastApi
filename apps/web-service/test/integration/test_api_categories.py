@@ -1,7 +1,6 @@
 import pytest
 from httpx import AsyncClient
 
-
 CATEGORIES_URL = "/api/categories"
 
 
@@ -11,7 +10,7 @@ class TestCreateCategory:
         response = await async_client.post(CATEGORIES_URL, json={"name": "电子"})
         assert response.status_code == 201
         body = response.json()
-        assert body["code"] == "0"
+        assert body["code"] == "200"
         assert body["data"]["name"] == "电子"
         assert body["data"]["description"] == ""
 
@@ -30,7 +29,7 @@ class TestListCategories:
         response = await async_client.get(CATEGORIES_URL)
         assert response.status_code == 200
         body = response.json()
-        assert body["code"] == "0"
+        assert body["code"] == "200"
         assert body["data"]["items"] == []
         assert body["data"]["total"] == 0
 
@@ -47,12 +46,16 @@ class TestListCategories:
         for i in range(5):
             await async_client.post(CATEGORIES_URL, json={"name": f"分类{i}"})
 
-        response = await async_client.get(CATEGORIES_URL, params={"page": 1, "page_size": 2})
+        response = await async_client.get(
+            CATEGORIES_URL, params={"page": 1, "page_size": 2}
+        )
         data = response.json()["data"]
         assert len(data["items"]) == 2
         assert data["total"] == 5
 
-        response = await async_client.get(CATEGORIES_URL, params={"page": 3, "page_size": 2})
+        response = await async_client.get(
+            CATEGORIES_URL, params={"page": 3, "page_size": 2}
+        )
         data = response.json()["data"]
         assert len(data["items"]) == 1
 
@@ -75,7 +78,9 @@ class TestUpdateCategory:
         created = await async_client.post(CATEGORIES_URL, json={"name": "旧名"})
         cat_id = created.json()["data"]["id"]
 
-        response = await async_client.put(f"{CATEGORIES_URL}/{cat_id}", json={"name": "新名"})
+        response = await async_client.put(
+            f"{CATEGORIES_URL}/{cat_id}", json={"name": "新名"}
+        )
         assert response.status_code == 200
         assert response.json()["data"]["name"] == "新名"
 

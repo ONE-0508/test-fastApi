@@ -1,7 +1,6 @@
 import pytest
 from httpx import AsyncClient
 
-
 PRODUCTS_URL = "/api/products"
 
 
@@ -11,7 +10,7 @@ class TestCreateProduct:
         response = await async_client.post(PRODUCTS_URL, json={"name": "商品A"})
         assert response.status_code == 201
         body = response.json()
-        assert body["code"] == "0"
+        assert body["code"] == "200"
         data = body["data"]
         assert data["name"] == "商品A"
         assert data["description"] == ""
@@ -49,7 +48,7 @@ class TestListProducts:
         response = await async_client.get(PRODUCTS_URL)
         assert response.status_code == 200
         body = response.json()
-        assert body["code"] == "0"
+        assert body["code"] == "200"
         data = body["data"]
         assert data["items"] == []
         assert data["total"] == 0
@@ -69,19 +68,29 @@ class TestListProducts:
         for i in range(5):
             await async_client.post(PRODUCTS_URL, json={"name": f"商品{i}"})
 
-        response = await async_client.get(PRODUCTS_URL, params={"page": 1, "page_size": 2})
+        response = await async_client.get(
+            PRODUCTS_URL, params={"page": 1, "page_size": 2}
+        )
         data = response.json()["data"]
         assert len(data["items"]) == 2
         assert data["total"] == 5
 
-        response = await async_client.get(PRODUCTS_URL, params={"page": 3, "page_size": 2})
+        response = await async_client.get(
+            PRODUCTS_URL, params={"page": 3, "page_size": 2}
+        )
         data = response.json()["data"]
         assert len(data["items"]) == 1
 
     async def test_filter_by_keyword(self, async_client: AsyncClient):
-        await async_client.post(PRODUCTS_URL, json={"name": "苹果手机", "description": "高端智能手机"})
-        await async_client.post(PRODUCTS_URL, json={"name": "华为手机", "description": "国产旗舰"})
-        await async_client.post(PRODUCTS_URL, json={"name": "香蕉", "description": "水果"})
+        await async_client.post(
+            PRODUCTS_URL, json={"name": "苹果手机", "description": "高端智能手机"}
+        )
+        await async_client.post(
+            PRODUCTS_URL, json={"name": "华为手机", "description": "国产旗舰"}
+        )
+        await async_client.post(
+            PRODUCTS_URL, json={"name": "香蕉", "description": "水果"}
+        )
 
         response = await async_client.get(PRODUCTS_URL, params={"keyword": "手机"})
         data = response.json()["data"]
@@ -102,9 +111,15 @@ class TestListProducts:
         c2 = await async_client.post("/api/categories", json={"name": "食品"})
         c2_id = c2.json()["data"]["id"]
 
-        await async_client.post(PRODUCTS_URL, json={"name": "笔记本", "category_ids": [c1_id]})
-        await async_client.post(PRODUCTS_URL, json={"name": "手机", "category_ids": [c1_id]})
-        await async_client.post(PRODUCTS_URL, json={"name": "饼干", "category_ids": [c2_id]})
+        await async_client.post(
+            PRODUCTS_URL, json={"name": "笔记本", "category_ids": [c1_id]}
+        )
+        await async_client.post(
+            PRODUCTS_URL, json={"name": "手机", "category_ids": [c1_id]}
+        )
+        await async_client.post(
+            PRODUCTS_URL, json={"name": "饼干", "category_ids": [c2_id]}
+        )
 
         response = await async_client.get(PRODUCTS_URL, params={"category_id": c1_id})
         data = response.json()["data"]

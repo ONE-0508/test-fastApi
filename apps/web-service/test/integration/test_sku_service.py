@@ -3,11 +3,11 @@ from decimal import Decimal
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.exception.database import DatabaseException
-from app.schema.product import ProductCreate
-from app.schema.sku import SkuCreate, SkuUpdate
-from app.service.product_service import ProductService
-from app.service.sku_service import SkuService
+from apps.exception.database import DatabaseException
+from apps.schemas.product import ProductCreate
+from apps.schemas.sku import SkuCreate, SkuUpdate
+from apps.service.product_service import ProductService
+from apps.service.sku_service import SkuService
 
 
 def _sku_data(**kwargs):

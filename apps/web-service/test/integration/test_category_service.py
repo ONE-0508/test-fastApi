@@ -3,15 +3,17 @@ from decimal import Decimal
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.schema.category import CategoryCreate, CategoryUpdate
-from app.service.category_service import CategoryService
+from apps.schemas.category import CategoryCreate, CategoryUpdate
+from apps.service.category_service import CategoryService
 
 
 class TestCreateCategory:
     @pytest.mark.smoke
     async def test_create_with_all_fields(self, db_session: AsyncSession):
         svc = CategoryService(db_session)
-        result = await svc.create_category(CategoryCreate(name="电子产品", description="电子数码产品"))
+        result = await svc.create_category(
+            CategoryCreate(name="电子产品", description="电子数码产品")
+        )
         assert result.id is not None
         assert result.name == "电子产品"
         assert result.description == "电子数码产品"

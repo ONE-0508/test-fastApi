@@ -3,11 +3,11 @@ from decimal import Decimal
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.exception.database import DatabaseException
-from app.schema.category import CategoryCreate
-from app.schema.product import ProductCreate, ProductUpdate
-from app.service.category_service import CategoryService
-from app.service.product_service import ProductService
+from apps.exception.database import DatabaseException
+from apps.schemas.category import CategoryCreate
+from apps.schemas.product import ProductCreate, ProductUpdate
+from apps.service.category_service import CategoryService
+from apps.service.product_service import ProductService
 
 
 class TestCreateProduct:
@@ -97,7 +97,9 @@ class TestListProducts:
 
     async def test_filter_by_keyword(self, db_session: AsyncSession):
         svc = ProductService(db_session)
-        await svc.create_product(ProductCreate(name="苹果手机", description="高端智能手机"))
+        await svc.create_product(
+            ProductCreate(name="苹果手机", description="高端智能手机")
+        )
         await svc.create_product(ProductCreate(name="华为手机", description="国产旗舰"))
         await svc.create_product(ProductCreate(name="香蕉", description="水果"))
 
@@ -141,7 +143,9 @@ class TestUpdateProduct:
 
         svc = ProductService(db_session)
         created = await svc.create_product(ProductCreate(name="商品"))
-        result = await svc.update_product(created.id, ProductUpdate(category_ids=[cat.id]))
+        result = await svc.update_product(
+            created.id, ProductUpdate(category_ids=[cat.id])
+        )
         assert result is not None
         assert result.id == created.id
 
@@ -150,7 +154,9 @@ class TestUpdateProduct:
         cat = await cat_svc.create_category(CategoryCreate(name="分类"))
 
         svc = ProductService(db_session)
-        created = await svc.create_product(ProductCreate(name="商品", category_ids=[cat.id]))
+        created = await svc.create_product(
+            ProductCreate(name="商品", category_ids=[cat.id])
+        )
         result = await svc.update_product(created.id, ProductUpdate(category_ids=[]))
         assert result is not None
         assert result.id == created.id

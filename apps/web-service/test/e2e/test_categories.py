@@ -1,7 +1,6 @@
 import pytest
 from httpx import AsyncClient
 
-
 CATEGORIES_URL = "/api/categories"
 
 
@@ -11,7 +10,7 @@ class TestCreateCategory:
         response = await async_client.post(CATEGORIES_URL, json={"name": "电子"})
         assert response.status_code == 201
         body = response.json()
-        assert body["code"] == "0"
+        assert body["code"] == "200"
         data = body["data"]
         assert data["name"] == "电子"
         assert data["description"] == ""

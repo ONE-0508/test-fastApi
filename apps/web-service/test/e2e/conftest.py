@@ -8,7 +8,7 @@ from contextlib import contextmanager
 # ─── 必须在任何 app 导入之前设置环境变量 ───
 
 os.environ.setdefault("DB_NAME", "duyi_test_db")
-from app.core.config import db_settings
+from apps.cores.config import db_settings
 
 import pytest
 import psycopg2
@@ -50,7 +50,7 @@ def _start_server():
             "web-service",
             "fastapi",
             "dev",
-            "apps/web-service/app/main.py",
+            "apps/web-service/apps/main.py",
             "--port",
             TEST_SERVER_PORT,
         ],
@@ -60,8 +60,16 @@ def _start_server():
     import httpx
 
     for _ in range(50):
+        if _server_process.poll() is not None:
+            _log_file.flush()
+            log_path = Path(_log_file.name)
+            raise RuntimeError(
+                f"测试服务器启动失败，退出码：{_server_process.returncode}\n"
+                f"日志文件：{log_path}\n"
+                f"{log_path.read_text()}"
+            )
         try:
-            resp = httpx.get(f"http://localhost:{TEST_SERVER_PORT}/docs")
+            resp = httpx.get(f"http://localhost:{TEST_SERVER_PORT}/docs", timeout=0.2)
             if resp.status_code == 200:
                 break
         except Exception:
@@ -148,7 +156,7 @@ async def cleanup_db(async_client):
     from sqlalchemy import text
     from sqlalchemy.ext.asyncio import create_async_engine
     from sqlalchemy.pool import NullPool
-    from app.model.base import Base
+    from apps.models.base import Base
 
     url = (
         f"postgresql+asyncpg://{db_settings.user}:{db_settings.password}"

@@ -24,6 +24,9 @@ packages = ["apps/"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["test"]
+markers = [
+    "smoke: smoke tests for core workflows",
+]
 
 [dependency-groups]
 dev = [
