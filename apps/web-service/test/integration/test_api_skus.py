@@ -42,6 +42,20 @@ class TestCreateSku:
         assert data["attrs"] == {"color": "红色", "size": "L"}
         assert data["product_id"] == product_id
 
+    async def test_create_product_not_found(self, async_client: AsyncClient):
+        response = await async_client.post(
+            _sku_url(99999),
+            json={
+                "sku_code": "SKU-NOT-FOUND",
+                "price": "99.99",
+                "attrs": {"color": "默认"},
+                "image_url": "https://example.com/img.jpg",
+            },
+        )
+
+        assert response.status_code == 404
+        assert response.json()["message"] == "商品不存在"
+
 
 class TestListSkus:
     async def test_list_empty(self, async_client: AsyncClient):
@@ -93,6 +107,12 @@ class TestGetSku:
         assert data["sku_code"] == "B001"
         assert data["product_id"] == product_id
 
+    async def test_get_not_found(self, async_client: AsyncClient):
+        response = await async_client.get(_sku_detail_url(99999))
+
+        assert response.status_code == 404
+        assert response.json()["message"] == "SKU不存在"
+
 
 class TestUpdateSku:
     async def test_update_success(self, async_client: AsyncClient):
@@ -118,6 +138,15 @@ class TestUpdateSku:
         assert data["price"] == "20.00"
         assert data["stock"] == 50
 
+    async def test_update_not_found(self, async_client: AsyncClient):
+        response = await async_client.put(
+            _sku_detail_url(99999),
+            json={"price": "20.00"},
+        )
+
+        assert response.status_code == 404
+        assert response.json()["message"] == "SKU不存在"
+
 
 class TestDeleteSku:
     async def test_delete_success(self, async_client: AsyncClient):
@@ -136,6 +165,12 @@ class TestDeleteSku:
 
         response = await async_client.delete(_sku_detail_url(sku_id))
         assert response.status_code == 204
+
+    async def test_delete_not_found(self, async_client: AsyncClient):
+        response = await async_client.delete(_sku_detail_url(99999))
+
+        assert response.status_code == 404
+        assert response.json()["message"] == "SKU不存在"
 
 
 class TestUpdateStock:
@@ -159,3 +194,9 @@ class TestUpdateStock:
         )
         assert response.status_code == 200
         assert response.json()["data"]["stock"] == 200
+
+    async def test_update_stock_not_found(self, async_client: AsyncClient):
+        response = await async_client.patch(_sku_stock_url(99999), params={"stock": 200})
+
+        assert response.status_code == 404
+        assert response.json()["message"] == "SKU不存在"

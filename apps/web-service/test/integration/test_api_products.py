@@ -136,6 +136,12 @@ class TestGetProduct:
         assert response.status_code == 200
         assert response.json()["data"]["name"] == "商品X"
 
+    async def test_get_not_found(self, async_client: AsyncClient):
+        response = await async_client.get(f"{PRODUCTS_URL}/99999")
+
+        assert response.status_code == 404
+        assert response.json()["message"] == "商品不存在"
+
 
 class TestUpdateProduct:
     async def test_update_success(self, async_client: AsyncClient):
@@ -159,6 +165,14 @@ class TestUpdateProduct:
         )
         assert response.status_code == 200
 
+    async def test_update_not_found(self, async_client: AsyncClient):
+        response = await async_client.put(
+            f"{PRODUCTS_URL}/99999", json={"name": "新名称"}
+        )
+
+        assert response.status_code == 404
+        assert response.json()["message"] == "商品不存在"
+
 
 class TestDeleteProduct:
     async def test_delete_success(self, async_client: AsyncClient):
@@ -167,3 +181,9 @@ class TestDeleteProduct:
 
         response = await async_client.delete(f"{PRODUCTS_URL}/{product_id}")
         assert response.status_code == 204
+
+    async def test_delete_not_found(self, async_client: AsyncClient):
+        response = await async_client.delete(f"{PRODUCTS_URL}/99999")
+
+        assert response.status_code == 404
+        assert response.json()["message"] == "商品不存在"

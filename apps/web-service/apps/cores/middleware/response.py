@@ -18,6 +18,12 @@ async def unified_response(request: Request, call_next):
     headers.pop("content-length", None)
 
     data = json.loads(body) if body else None
+    if response.status_code >= 400:
+        return JSONResponse(
+            content=data,
+            status_code=response.status_code,
+            headers=headers,
+        )
 
     return JSONResponse(
         content={"code": "200", "data": data, "message": "success"},

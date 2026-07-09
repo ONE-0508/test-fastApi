@@ -3,6 +3,7 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException
 from apps.cores.middleware import register_middleware
 from apps.cores.config import common_settings, web_settings
+from apps.exception import BusinessException
 from apps.exception.handler.docs import generate_error_docs
 from apps.exception.handler.handlers import exception_handler
 from apps.cores.openapi import setup_openapi
@@ -27,6 +28,7 @@ setup_openapi(app)
 # 注册全局异常处理器（覆盖 Starlette/FastAPI 内置处理器 + 兜底未知异常）
 app.add_exception_handler(RequestValidationError, exception_handler)
 app.add_exception_handler(HTTPException, exception_handler)
+app.add_exception_handler(BusinessException, exception_handler)
 app.add_exception_handler(Exception, exception_handler)
 
 

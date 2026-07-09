@@ -72,6 +72,12 @@ class TestGetCategory:
         assert data["name"] == "服装"
         assert data["products"] == []
 
+    async def test_get_not_found(self, async_client: AsyncClient):
+        response = await async_client.get(f"{CATEGORIES_URL}/99999")
+
+        assert response.status_code == 404
+        assert response.json()["message"] == "分类不存在"
+
 
 class TestUpdateCategory:
     async def test_update_success(self, async_client: AsyncClient):
@@ -84,6 +90,14 @@ class TestUpdateCategory:
         assert response.status_code == 200
         assert response.json()["data"]["name"] == "新名"
 
+    async def test_update_not_found(self, async_client: AsyncClient):
+        response = await async_client.put(
+            f"{CATEGORIES_URL}/99999", json={"name": "新名"}
+        )
+
+        assert response.status_code == 404
+        assert response.json()["message"] == "分类不存在"
+
 
 class TestDeleteCategory:
     async def test_delete_success(self, async_client: AsyncClient):
@@ -92,3 +106,9 @@ class TestDeleteCategory:
 
         response = await async_client.delete(f"{CATEGORIES_URL}/{cat_id}")
         assert response.status_code == 204
+
+    async def test_delete_not_found(self, async_client: AsyncClient):
+        response = await async_client.delete(f"{CATEGORIES_URL}/99999")
+
+        assert response.status_code == 404
+        assert response.json()["message"] == "分类不存在"

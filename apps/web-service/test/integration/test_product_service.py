@@ -161,6 +161,15 @@ class TestUpdateProduct:
         assert result is not None
         assert result.id == created.id
 
+    async def test_update_with_nonexistent_category(self, db_session: AsyncSession):
+        svc = ProductService(db_session)
+        created = await svc.create_product(ProductCreate(name="商品"))
+
+        with pytest.raises(DatabaseException) as exc_info:
+            await svc.update_product(created.id, ProductUpdate(category_ids=[99999]))
+
+        assert exc_info.value.message == "关联的分类不存在"
+
     async def test_update_not_found(self, db_session: AsyncSession):
         svc = ProductService(db_session)
         result = await svc.update_product(99999, ProductUpdate(name="x"))

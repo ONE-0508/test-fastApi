@@ -113,6 +113,18 @@ class TestUpdateSku:
         result = await svc.update_sku(99999, SkuUpdate(price=Decimal("1.00")))
         assert result is None
 
+    async def test_update_duplicate_sku_code(self, db_session: AsyncSession):
+        product_svc = ProductService(db_session)
+        product = await product_svc.create_product(ProductCreate(name="商品"))
+        sku_svc = SkuService(db_session)
+        first = await sku_svc.create_sku(product.id, _sku_data(sku_code="UPD-DUP-001"))
+        second = await sku_svc.create_sku(product.id, _sku_data(sku_code="UPD-DUP-002"))
+
+        with pytest.raises(DatabaseException) as exc_info:
+            await sku_svc.update_sku(second.id, SkuUpdate(sku_code=first.sku_code))
+
+        assert exc_info.value.message == "SKU编码重复"
+
 
 class TestDeleteSku:
     async def test_delete_success(self, db_session: AsyncSession):
