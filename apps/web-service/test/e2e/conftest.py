@@ -75,7 +75,7 @@ def _start_server():
                 f"{log_path.read_text()}"
             )
         try:
-            resp = httpx.get(f"http://localhost:{TEST_SERVER_PORT}/docs", timeout=0.2)
+            resp = httpx.get(f"http://localhost:{TEST_SERVER_PORT}/docs")
             if resp.status_code == 200:
                 break
         except Exception:
@@ -156,6 +156,9 @@ async def async_client():
         yield client
 
 
+_SKIP_CLEANUP_TABLES = {"settinggroup", "setting"}
+
+
 @pytest.fixture(autouse=True)
 async def cleanup_db(async_client):
     yield
@@ -172,6 +175,8 @@ async def cleanup_db(async_client):
 
     async with engine.begin() as conn:
         for table in reversed(Base.metadata.sorted_tables):
+            if table.name in _SKIP_CLEANUP_TABLES:
+                continue
             await conn.execute(
                 text(f'TRUNCATE TABLE "{table.name}" RESTART IDENTITY CASCADE')
             )

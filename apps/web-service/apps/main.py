@@ -48,8 +48,10 @@ from apps.apis.products import router as product_router
 from apps.apis.categories import router as category_router
 from apps.apis.skus import router as sku_router
 from apps.apis.settings import router as settings_router
+from apps.apis.upload import router as upload_router
 
 app.include_router(product_router)
 app.include_router(category_router)
 app.include_router(sku_router)
 app.include_router(settings_router)
+app.include_router(upload_router)
