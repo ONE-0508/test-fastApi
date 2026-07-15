@@ -3,9 +3,13 @@ import os
 from contextlib import contextmanager
 from pathlib import Path
 
-os.environ["DB_NAME"] = "duyi_integration_test_db"
+from dotenv import load_dotenv
 
-from apps.cores.config import db_settings
+load_dotenv(Path(__file__).resolve().parent.parent.parent.parent.parent / ".env.test")
+
+os.environ["DB_NAME"] = "test_integration_db"
+
+from apps.cores.config import _DBSettings
 
 import pytest
 import psycopg2
@@ -13,6 +17,8 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
+
+db_settings = _DBSettings()
 
 DB_URL = f"postgresql+asyncpg://{db_settings.user}:{db_settings.password}@{db_settings.host}:{db_settings.port}/{db_settings.name}"
 
