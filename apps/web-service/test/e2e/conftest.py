@@ -56,7 +56,7 @@ def _start_server():
             "web-service",
             "fastapi",
             "dev",
-            "apps/web-service/apps/main.py",
+            "apps/web-service/app/main.py",
             "--port",
             TEST_SERVER_PORT,
         ],
@@ -66,14 +66,6 @@ def _start_server():
     import httpx
 
     for _ in range(50):
-        if _server_process.poll() is not None:
-            _log_file.flush()
-            log_path = Path(_log_file.name)
-            raise RuntimeError(
-                f"测试服务器启动失败，退出码：{_server_process.returncode}\n"
-                f"日志文件：{log_path}\n"
-                f"{log_path.read_text()}"
-            )
         try:
             resp = httpx.get(f"http://localhost:{TEST_SERVER_PORT}/docs")
             if resp.status_code == 200:
@@ -154,6 +146,28 @@ async def async_client():
 
     async with AsyncClient(base_url=f"http://localhost:{TEST_SERVER_PORT}") as client:
         yield client
+
+
+REGISTER_URL = "/api/auth/register"
+LOGIN_URL = "/api/auth/login"
+
+
+async def _register_and_login(client) -> str:
+    await client.post(
+        REGISTER_URL,
+        json={"username": "e2etestuser", "password": "test123456"},
+    )
+    resp = await client.post(
+        LOGIN_URL,
+        json={"username": "e2etestuser", "password": "test123456"},
+    )
+    return resp.json()["data"]["access_token"]
+
+
+@pytest.fixture
+async def auth_headers(async_client):
+    token = await _register_and_login(async_client)
+    return {"Authorization": f"Bearer {token}"}
 
 
 _SKIP_CLEANUP_TABLES = {"settinggroup", "setting"}

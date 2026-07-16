@@ -113,17 +113,23 @@ class TestUpdateSku:
         result = await svc.update_sku(99999, SkuUpdate(price=Decimal("1.00")))
         assert result is None
 
-    async def test_update_duplicate_sku_code(self, db_session: AsyncSession):
+    async def test_attrs_are_replaced_as_a_whole(self, db_session: AsyncSession):
         product_svc = ProductService(db_session)
         product = await product_svc.create_product(ProductCreate(name="商品"))
         sku_svc = SkuService(db_session)
-        first = await sku_svc.create_sku(product.id, _sku_data(sku_code="UPD-DUP-001"))
-        second = await sku_svc.create_sku(product.id, _sku_data(sku_code="UPD-DUP-002"))
+        created = await sku_svc.create_sku(
+            product.id,
+            _sku_data(
+                sku_code="UPD-ATTRS-001", attrs={"color": "红色", "size": "L"}
+            ),
+        )
 
-        with pytest.raises(DatabaseException) as exc_info:
-            await sku_svc.update_sku(second.id, SkuUpdate(sku_code=first.sku_code))
+        result = await sku_svc.update_sku(
+            created.id, SkuUpdate(attrs={"color": "蓝色"})
+        )
 
-        assert exc_info.value.message == "SKU编码重复"
+        assert result is not None
+        assert result.attrs == {"color": "蓝色"}
 
 
 class TestDeleteSku:
@@ -161,3 +167,11 @@ class TestUpdateStock:
         svc = SkuService(db_session)
         result = await svc.update_stock(99999, 100)
         assert result is None
+
+    async def test_update_stock_rejects_negative_quantity(
+        self, db_session: AsyncSession
+    ):
+        svc = SkuService(db_session)
+
+        with pytest.raises(ValueError, match="库存不能为负数"):
+            await svc.update_stock(1, -1)

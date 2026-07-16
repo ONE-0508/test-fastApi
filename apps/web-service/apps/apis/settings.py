@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from apps.cores.auth import get_current_user
 from apps.cores.database import get_db
 from apps.schemas.setting import (
     SettingGroupResponse,
@@ -11,7 +12,11 @@ from apps.schemas.setting import (
 )
 from apps.service.setting_service import SettingService
 
-router = APIRouter(prefix="/api/settings", tags=["系统设置"])
+router = APIRouter(
+    prefix="/api/settings",
+    tags=["系统设置"],
+    dependencies=[Depends(get_current_user)],
+)
 
 
 @router.get("", response_model=list[SettingGroupResponse])

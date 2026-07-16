@@ -103,6 +103,11 @@ class TestSkuCreate:
         s = SkuCreate(sku_code="S", price=Decimal("0"), attrs={}, image_url="http://x")
         assert s.price == Decimal("0")
 
+    @pytest.mark.parametrize("price", [Decimal("1.234"), Decimal("100000000.00")])
+    def test_price_must_fit_database_precision(self, price: Decimal):
+        with pytest.raises(ValidationError):
+            SkuCreate(sku_code="S", price=price, attrs={}, image_url="http://x")
+
     def test_attrs_accepts_arbitrary_dict(self):
         s = SkuCreate(
             sku_code="S",
@@ -116,18 +121,23 @@ class TestSkuCreate:
 
 
 class TestSkuUpdate:
-    def test_all_fields_optional(self):
-        s = SkuUpdate()
-        assert s.sku_code is None
-        assert s.price is None
-        assert s.stock is None
-        assert s.attrs is None
-        assert s.image_url is None
+    def test_empty_update_fails(self):
+        with pytest.raises(ValidationError, match="至少需要提供一个待更新字段"):
+            SkuUpdate()
 
     def test_partial_update_price_only(self):
         s = SkuUpdate(price=Decimal("88.88"))
         assert s.price == Decimal("88.88")
-        assert s.sku_code is None
+        assert s.model_fields_set == {"price"}
+
+    @pytest.mark.parametrize("field", ["price", "stock", "attrs", "image_url"])
+    def test_explicit_null_fails(self, field: str):
+        with pytest.raises(ValidationError, match="更新字段不能为 null"):
+            SkuUpdate(**{field: None})
+
+    def test_sku_code_cannot_be_updated(self):
+        with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
+            SkuUpdate(sku_code="NEW-CODE")  # pyright: ignore[reportCallIssue]
 
     def test_negative_price_still_fails(self):
         with pytest.raises(ValidationError):
@@ -136,6 +146,11 @@ class TestSkuUpdate:
     def test_negative_stock_still_fails(self):
         with pytest.raises(ValidationError):
             SkuUpdate(stock=-1)  # pyright: ignore[reportCallIssue]
+
+    @pytest.mark.parametrize("price", [Decimal("1.234"), Decimal("100000000.00")])
+    def test_price_must_fit_database_precision(self, price: Decimal):
+        with pytest.raises(ValidationError):
+            SkuUpdate(price=price)
 
 
 class TestSkuResponse:

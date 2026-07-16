@@ -147,6 +147,19 @@ class TestUpdateSku:
         assert response.status_code == 404
         assert response.json()["message"] == "SKU不存在"
 
+    @pytest.mark.parametrize("payload", [{}, {"price": None}])
+    async def test_invalid_update_payload(self, async_client: AsyncClient, payload: dict):
+        response = await async_client.put(_sku_detail_url(1), json=payload)
+
+        assert response.status_code == 422
+
+    async def test_sku_code_cannot_be_updated(self, async_client: AsyncClient):
+        response = await async_client.put(
+            _sku_detail_url(1), json={"sku_code": "NEW-CODE"}
+        )
+
+        assert response.status_code == 422
+
 
 class TestDeleteSku:
     async def test_delete_success(self, async_client: AsyncClient):

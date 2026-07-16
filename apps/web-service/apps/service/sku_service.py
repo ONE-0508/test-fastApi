@@ -51,7 +51,7 @@ class SkuService(BaseService):
 
     async def update_sku(self, sku_id: int, data: SkuUpdate) -> SkuResponse | None:
         """更新SKU信息，仅更新传入的字段"""
-        sku = await self._get_sku_orm(sku_id)
+        sku = await self._get_sku_orm(sku_id, for_update=True)
         if sku is None:
             return None
 
@@ -67,12 +67,11 @@ class SkuService(BaseService):
                 detail=str(e),
                 original_exception=e,
             ) from e
-        await self.db.refresh(sku)
         return SkuResponse.model_validate(sku)
 
     async def delete_sku(self, sku_id: int) -> bool:
         """删除SKU"""
-        sku = await self._get_sku_orm(sku_id)
+        sku = await self._get_sku_orm(sku_id, for_update=True)
         if sku is None:
             return False
         await self.db.delete(sku)
@@ -81,16 +80,22 @@ class SkuService(BaseService):
 
     async def update_stock(self, sku_id: int, quantity: int) -> SkuResponse | None:
         """设置SKU库存为指定数量"""
-        sku = await self._get_sku_orm(sku_id)
+        if quantity < 0:
+            raise ValueError("库存不能为负数")
+
+        sku = await self._get_sku_orm(sku_id, for_update=True)
         if sku is None:
             return None
         sku.stock = quantity
         await self.db.flush()
-        await self.db.refresh(sku)
         return SkuResponse.model_validate(sku)
 
-    async def _get_sku_orm(self, sku_id: int) -> Sku | None:
+    async def _get_sku_orm(
+        self, sku_id: int, *, for_update: bool = False
+    ) -> Sku | None:
         """内部方法：获取 ORM 对象，用于更新/删除"""
         stmt = select(Sku).where(Sku.id == sku_id)
+        if for_update:
+            stmt = stmt.with_for_update()
         result = await self.db.execute(stmt)
         return result.scalar_one_or_none()

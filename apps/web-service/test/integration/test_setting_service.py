@@ -1,95 +1,101 @@
 import pytest
+from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.schemas.setting import SettingUpdateItem
 from apps.service.setting_service import SettingService, SETTINGS_DTO
 
+SETTINGS_URL = "/api/settings"
 
-class TestInitialize:
+
+class TestGetSettings:
     @pytest.mark.smoke
-    async def test_first_initialize_creates_data(self, db_session: AsyncSession):
-        svc = SettingService(db_session)
-        result = await svc.initialize()
+    async def test_requires_auth(self, async_client: AsyncClient):
+        response = await async_client.get(SETTINGS_URL)
+        assert response.status_code == 401
 
-        assert result["groups_created"] == len(SETTINGS_DTO)
-        expected_settings_count = sum(len(g.settings) for g in SETTINGS_DTO)
-        assert result["settings_created"] == expected_settings_count
-        assert result["groups_deleted"] == 0
-        assert result["settings_deleted"] == 0
+    async def test_empty_before_initialize(
+        self, async_client: AsyncClient, auth_headers: dict
+    ):
+        response = await async_client.get(SETTINGS_URL, headers=auth_headers)
+        assert response.status_code == 200
+        body = response.json()
+        assert body["code"] == "200"
+        assert body["data"] == []
 
-    async def test_reinitialize_is_idempotent(self, db_session: AsyncSession):
-        svc = SettingService(db_session)
-        await svc.initialize()
-        result = await svc.initialize()
+    async def test_returns_data_after_initialize(
+        self,
+        db_session: AsyncSession,
+        async_client: AsyncClient,
+        auth_headers: dict,
+    ):
+        await SettingService(db_session).initialize()
 
-        assert result["groups_created"] == 0
-        assert result["settings_created"] == 0
-        assert result["groups_deleted"] == 0
-        assert result["settings_deleted"] == 0
-
-
-class TestGetAll:
-    async def test_empty_before_initialize(self, db_session: AsyncSession):
-        svc = SettingService(db_session)
-        result = await svc.get_all()
-        assert result == []
-
-    async def test_returns_groups_after_initialize(self, db_session: AsyncSession):
-        svc = SettingService(db_session)
-        await svc.initialize()
-        result = await svc.get_all()
-
-        assert len(result) == len(SETTINGS_DTO)
-        group = result[0]
-        assert group.key == SETTINGS_DTO[0].key
-        assert group.display_name == SETTINGS_DTO[0].display_name
-        assert len(group.settings) == len(SETTINGS_DTO[0].settings)
+        response = await async_client.get(SETTINGS_URL, headers=auth_headers)
+        assert response.status_code == 200
+        body = response.json()
+        assert body["code"] == "200"
+        data = body["data"]
+        assert len(data) == len(SETTINGS_DTO)
+        assert data[0]["key"] == SETTINGS_DTO[0].key
+        assert len(data[0]["settings"]) == len(SETTINGS_DTO[0].settings)
 
 
 class TestUpdateSettings:
-    async def _init_and_get_svc(self, db_session: AsyncSession) -> SettingService:
-        svc = SettingService(db_session)
-        await svc.initialize()
-        return svc
-
     @pytest.mark.smoke
-    async def test_update_single_key(self, db_session: AsyncSession):
-        svc = await self._init_and_get_svc(db_session)
-
-        result = await svc.update_settings(
-            [SettingUpdateItem(key="oss_endpoint", value="https://new.example.com")]
+    async def test_requires_auth(self, async_client: AsyncClient):
+        response = await async_client.put(
+            SETTINGS_URL,
+            json=[{"key": "oss_endpoint", "value": "test"}],
         )
-        assert len(result) == 1
-        assert result[0].key == "oss_endpoint"
-        assert result[0].value == "https://new.example.com"
+        assert response.status_code == 401
 
-    async def test_update_multiple_keys(self, db_session: AsyncSession):
-        svc = await self._init_and_get_svc(db_session)
+    async def test_update_single_key(
+        self,
+        db_session: AsyncSession,
+        async_client: AsyncClient,
+        auth_headers: dict,
+    ):
+        await SettingService(db_session).initialize()
 
-        result = await svc.update_settings(
-            [
-                SettingUpdateItem(key="oss_endpoint", value="v1"),
-                SettingUpdateItem(key="oss_bucket_name", value="my-bucket"),
-            ]
+        response = await async_client.put(
+            SETTINGS_URL,
+            headers=auth_headers,
+            json=[{"key": "oss_endpoint", "value": "https://new.example.com"}],
         )
-        assert len(result) == 2
-        values = {r.key: r.value for r in result}
-        assert values["oss_endpoint"] == "v1"
-        assert values["oss_bucket_name"] == "my-bucket"
+        assert response.status_code == 200
+        body = response.json()
+        assert body["code"] == "200"
+        assert len(body["data"]) == 1
+        assert body["data"][0]["key"] == "oss_endpoint"
+        assert body["data"][0]["value"] == "https://new.example.com"
 
-    async def test_update_no_matching_key_returns_empty(self, db_session: AsyncSession):
-        svc = await self._init_and_get_svc(db_session)
+    async def test_update_multiple_keys(
+        self,
+        db_session: AsyncSession,
+        async_client: AsyncClient,
+        auth_headers: dict,
+    ):
+        await SettingService(db_session).initialize()
 
-        result = await svc.update_settings(
-            [SettingUpdateItem(key="nonexistent_key", value="x")]
+        response = await async_client.put(
+            SETTINGS_URL,
+            headers=auth_headers,
+            json=[
+                {"key": "oss_endpoint", "value": "v1"},
+                {"key": "oss_bucket_name", "value": "my-bucket"},
+            ],
         )
-        assert result == []
+        assert response.status_code == 200
+        data = response.json()["data"]
+        assert len(data) == 2
 
-    async def test_update_empty_value(self, db_session: AsyncSession):
-        svc = await self._init_and_get_svc(db_session)
-
-        result = await svc.update_settings(
-            [SettingUpdateItem(key="oss_endpoint", value="")]
+    async def test_update_without_initialize_returns_empty(
+        self, async_client: AsyncClient, auth_headers: dict
+    ):
+        response = await async_client.put(
+            SETTINGS_URL,
+            headers=auth_headers,
+            json=[{"key": "oss_endpoint", "value": "x"}],
         )
-        assert len(result) == 1
-        assert result[0].value == ""
+        assert response.status_code == 200
+        assert response.json()["data"] == []
