@@ -1,16 +1,25 @@
+import logging
+
 from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
+
+logging.getLogger("uvicorn.error").disabled = True
+logging.getLogger("uvicorn.access").disabled = True
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException
+from apps.cores.logger.log_record import setup_logging, LogRecord
 from apps.cores.middleware import register_middleware
-from apps.cores.config import common_settings, web_settings
+from apps.cores.config import common_settings, log_settings, web_settings
 from apps.cores.database import get_session_factory
 from apps.exception.handler.docs import generate_error_docs
 from apps.exception.handler.handlers import exception_handler
 from apps.cores.openapi import setup_openapi
 from apps.service.setting_service import SettingService
+
+# 初始化日志系统
+setup_logging()
 
 
 @asynccontextmanager
