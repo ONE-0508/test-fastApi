@@ -36,10 +36,10 @@ test-changed:
 	uv run python scripts/run_changed_tests.py
 
 db-migrate:
-	uv run --package web-service alembic -c apps/web-service/alembic.ini revision --autogenerate -m "$(message)"
+	PYTHONPATH=apps/web-service uv run --package web-service alembic -c apps/web-service/alembic.ini revision --autogenerate -m "$(message)"
 
 db-upgrade:
-	uv run --package web-service alembic -c apps/web-service/alembic.ini upgrade head
+	PYTHONPATH=apps/web-service uv run --package web-service alembic -c apps/web-service/alembic.ini upgrade head
 
 db-downgrade:
-	uv run --package web-service alembic -c apps/web-service/alembic.ini downgrade $(version)
+	PYTHONPATH=apps/web-service uv run --package web-service alembic -c apps/web-service/alembic.ini downgrade $(version)

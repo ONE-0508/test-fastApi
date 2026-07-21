@@ -1,9 +1,6 @@
 import pytest
 from httpx import AsyncClient
 
-from apps.exception.auth import AuthException
-from apps.exception.base import BusinessException
-
 AUTH_REGISTER_URL = "/api/auth/register"
 AUTH_LOGIN_URL = "/api/auth/login"
 AUTH_ME_URL = "/api/auth/me"
@@ -28,11 +25,15 @@ class TestRegister:
             AUTH_REGISTER_URL,
             json={"username": "dupuser", "password": "test123456"},
         )
-        with pytest.raises(BusinessException, match="用户名已存在"):
-            await async_client.post(
-                AUTH_REGISTER_URL,
-                json={"username": "dupuser", "password": "test123456"},
-            )
+        response = await async_client.post(
+            AUTH_REGISTER_URL,
+            json={"username": "dupuser", "password": "test123456"},
+        )
+
+        assert response.status_code == 422
+        body = response.json()
+        assert body["code"] == "422002"
+        assert body["message"] == "注册失败：用户名已存在"
 
     async def test_register_short_password(self, async_client: AsyncClient):
         response = await async_client.post(
@@ -73,18 +74,26 @@ class TestLogin:
             json={"username": "wrongpwuser", "password": "test123456"},
         )
 
-        with pytest.raises(AuthException, match="用户名或密码错误"):
-            await async_client.post(
-                AUTH_LOGIN_URL,
-                json={"username": "wrongpwuser", "password": "wrongpassword"},
-            )
+        response = await async_client.post(
+            AUTH_LOGIN_URL,
+            json={"username": "wrongpwuser", "password": "wrongpassword"},
+        )
+
+        assert response.status_code == 401
+        body = response.json()
+        assert body["code"] == "401001"
+        assert body["message"] == "登录失败：用户名或密码错误"
 
     async def test_login_nonexistent_user(self, async_client: AsyncClient):
-        with pytest.raises(AuthException, match="用户名或密码错误"):
-            await async_client.post(
-                AUTH_LOGIN_URL,
-                json={"username": "nouser", "password": "test123456"},
-            )
+        response = await async_client.post(
+            AUTH_LOGIN_URL,
+            json={"username": "nouser", "password": "test123456"},
+        )
+
+        assert response.status_code == 401
+        body = response.json()
+        assert body["code"] == "401001"
+        assert body["message"] == "登录失败：用户名或密码错误"
 
 
 class TestProfile:
@@ -162,9 +171,13 @@ class TestChangePassword:
         )
         token = await self._login(async_client, "pwuser2", "old123456")
 
-        with pytest.raises(AuthException, match="原密码错误"):
-            await async_client.put(
-                AUTH_PASSWORD_URL,
-                headers={"Authorization": f"Bearer {token}"},
-                json={"old_password": "wrongold", "new_password": "new123456"},
-            )
+        response = await async_client.put(
+            AUTH_PASSWORD_URL,
+            headers={"Authorization": f"Bearer {token}"},
+            json={"old_password": "wrongold", "new_password": "new123456"},
+        )
+
+        assert response.status_code == 401
+        body = response.json()
+        assert body["code"] == "401001"
+        assert body["message"] == "修改密码失败：原密码错误"

@@ -12,12 +12,12 @@ load_dotenv(Path(__file__).resolve().parent.parent.parent.parent.parent / ".env.
 
 os.environ["DB_NAME"] = "test_e2e_db"
 
-from apps.cores.config import _DBSettings
+from apps.cores.config import DBSettings
 
 import pytest
 import psycopg2
 
-db_settings = _DBSettings()
+db_settings = DBSettings()
 
 TEST_SERVER_PORT = "18000"
 
@@ -56,7 +56,7 @@ def _start_server():
             "web-service",
             "fastapi",
             "dev",
-            "apps/web-service/app/main.py",
+            "apps/web-service/apps/main.py",
             "--port",
             TEST_SERVER_PORT,
         ],
