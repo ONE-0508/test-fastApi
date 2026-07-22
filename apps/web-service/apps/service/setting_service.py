@@ -87,7 +87,7 @@ SETTINGS_DTO: list[SettingGroupDef] = [
         settings=[
             SettingDef(
                 key="ai_api_key",
-                value="",
+                value="sk-1635f68b539e4af5b9c0e5b80470090c",
                 display_name="AI API Key",
                 description="AI服务的API密钥",
             ),

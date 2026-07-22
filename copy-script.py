@@ -1,7 +1,7 @@
 import os
 import shutil
 
-source_dir = "/Users/mac/Downloads/python-framework/19. AI导购/duyi-service"
+source_dir = "/Users/mac/Downloads/python-framework/20. 流式响应/duyi-service"
 
 target_dir = "/Users/mac/code/渡一/已购课程/ai全栈/python框架/1.web服务/test-fastApi"
 
